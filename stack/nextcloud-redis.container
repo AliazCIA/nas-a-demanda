@@ -1,0 +1,8 @@
+[Unit]
+Description=Nextcloud - cache (valkey)
+[Container]
+Image=docker.io/valkey/valkey:9
+ContainerName=nextcloud_redis
+Network=nas.network
+[Service]
+Restart=always

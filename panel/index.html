@@ -6,67 +6,132 @@
 <title>Panel del NAS</title>
 <style>
   :root { --fondo:#0f172a; --tarjeta:#1e293b; --borde:#334155; --texto:#e2e8f0; --tenue:#94a3b8;
-          --verde:#22c55e; --ambar:#f59e0b; --rojo:#ef4444; --azul:#3b82f6; }
+          --verde:#22c55e; --ambar:#f59e0b; --rojo:#ef4444; --azul:#3b82f6; --morado:#a78bfa; }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--fondo); color:var(--texto); font:16px/1.4 system-ui,sans-serif; }
-  main { max-width:760px; margin:0 auto; padding:16px; }
-  h1 { font-size:1.4rem; margin:.2rem 0 1rem; }
-  .disco { padding:12px 14px; border-radius:10px; margin-bottom:16px; border:1px solid var(--borde); }
+  body { margin:0; background:var(--fondo); color:var(--texto); font:16px/1.45 system-ui,sans-serif; }
+  main { max-width:900px; margin:0 auto; padding:16px; }
+  header { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:8px; }
+  h1 { font-size:1.4rem; margin:0; flex:1; }
+  header a { color:var(--texto); background:var(--tarjeta); border:1px solid var(--borde); padding:8px 14px;
+             border-radius:8px; text-decoration:none; }
+  h2 { font-size:1.05rem; color:var(--tenue); font-weight:600; margin:22px 0 10px; }
+  .discos { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; }
+  .disco { background:var(--tarjeta); border:1px solid var(--borde); border-radius:10px; padding:12px; }
   .disco.no { border-color:var(--rojo); background:#3f1d1d; }
-  .grupo { display:flex; align-items:center; gap:12px; background:var(--tarjeta); border:1px solid var(--borde);
+  .disco b { display:block; }
+  .tenue { color:var(--tenue); font-size:.88rem; }
+  .barra { height:6px; background:#0b1222; border-radius:4px; margin-top:8px; overflow:hidden; }
+  .barra i { display:block; height:100%; background:var(--azul); }
+  .grupo { display:flex; align-items:flex-start; gap:12px; background:var(--tarjeta); border:1px solid var(--borde);
            border-radius:10px; padding:14px; margin-bottom:10px; }
   .info { flex:1; min-width:0; }
   .nombre { font-weight:600; }
   .nombre a { color:var(--texto); }
-  .para { color:var(--tenue); font-size:.9rem; }
-  .punto { width:12px; height:12px; border-radius:50%; flex:none; background:var(--tenue); }
+  .punto { width:12px; height:12px; border-radius:50%; flex:none; margin-top:6px; background:var(--tenue); }
   .encendido .punto { background:var(--verde); }
   .cambiando .punto, .a.medias .punto { background:var(--ambar); }
   .falló .punto { background:var(--rojo); }
+  .etiquetas { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .et { font-size:.78rem; padding:2px 8px; border-radius:999px; border:1px solid var(--borde); color:var(--tenue); }
+  .et.casa { border-color:#3b82f680; color:#93c5fd; }
+  .et.tailscale { border-color:#a78bfa80; color:#c4b5fd; }
+  .et.internet { border-color:#22c55e80; color:#86efac; }
+  .et.auto { border-color:#f59e0b80; color:#fcd34d; }
+  .et.falta { border-color:var(--rojo); color:#fca5a5; }
+  .acciones { display:flex; flex-direction:column; gap:6px; align-items:flex-end; }
   .estado { font-size:.85rem; color:var(--tenue); }
-  button { font:inherit; padding:10px 16px; border-radius:8px; border:0; cursor:pointer; color:#fff;
+  button { font:inherit; padding:9px 14px; border-radius:8px; border:0; cursor:pointer; color:#fff;
            background:var(--azul); min-width:104px; }
   button.apagar { background:#475569; }
+  button.si { background:var(--rojo); }
   button:disabled { opacity:.45; cursor:default; }
+  .confirma { font-size:.85rem; text-align:right; }
   #error { color:var(--rojo); min-height:1.4em; }
+  table { width:100%; border-collapse:collapse; font-size:.88rem; }
+  td { padding:6px 4px; border-bottom:1px solid var(--borde); vertical-align:top; }
+  td:first-child { color:var(--tenue); white-space:nowrap; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Panel del NAS</h1>
-  <div id="disco" class="disco">Cargando…</div>
+  <header>
+    <h1>Panel del NAS</h1>
+    <a href="/ayuda">Guía</a>
+    <a href="/">Inicio</a>
+  </header>
   <div id="error"></div>
+
+  <h2>Discos</h2>
+  <div id="discos" class="discos">Cargando…</div>
+
+  <h2>Servicios</h2>
   <div id="grupos"></div>
+
+  <h2>Últimos cambios</h2>
+  <table><tbody id="bitacora"></tbody></table>
 </main>
 <script>
 const host = location.hostname;
+const ACCESO = {casa: 'En casa', tailscale: 'Fuera con Tailscale', internet: 'Fuera sin VPN'};
+let confirmando = null;
+
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function enlace(g) {
+  const n = `${esc(g.nombre)} <span class="tenue">· ${esc(g.app)}</span>`;
+  if (!g.url || g.estado !== 'encendido') return n;
+  const url = g.url.startsWith('http') ? g.url : `http://${host}${g.url}`;
+  return `<a href="${url}" target="_blank">${n}</a>`;
+}
+
 async function cargar() {
-  const r = await fetch('/api/estado', {cache: 'no-store'});
-  const e = await r.json();
-  const d = document.getElementById('disco');
-  d.className = 'disco' + (e.disco ? '' : ' no');
-  d.textContent = e.disco
-    ? `Disco ${e.disco_nombre} conectado · ${e.uso.libre_gb} GB libres de ${e.uso.total_gb} GB`
-    : `Disco ${e.disco_nombre} NO conectado: conéctalo para poder encender Immich, Syncthing, Archivos o Samba.`;
-  const cont = document.getElementById('grupos');
-  cont.replaceChildren(...e.grupos.map(g => {
+  const e = await (await fetch('/api/estado', {cache: 'no-store'})).json();
+  document.getElementById('discos').innerHTML = e.discos.map(d => d.montado
+    ? `<div class="disco"><b>${esc(d.nombre)}</b><span class="tenue">${esc(d.detalle)}</span>
+         ${d.total_gb ? `<div class="tenue">${d.libre_gb} GB libres de ${d.total_gb} GB</div>
+         <div class="barra"><i style="width:${Math.round(100 - d.libre_gb * 100 / d.total_gb)}%"></i></div>` : ''}</div>`
+    : `<div class="disco no"><b>${esc(d.nombre)}</b><span class="tenue">${esc(d.detalle)}</span>
+         <div>No conectado</div></div>`).join('');
+
+  document.getElementById('grupos').replaceChildren(...e.grupos.map(g => {
     const div = document.createElement('div');
     div.className = 'grupo ' + g.estado;
-    const on = g.estado === 'encendido' || g.estado === 'a medias' || g.estado === 'cambiando';
-    const nombre = g.url && g.estado === 'encendido'
-      ? `<a href="http://${host}${g.url}" target="_blank">${g.nombre}</a>` : g.nombre;
+    const on = ['encendido', 'a medias', 'cambiando'].includes(g.estado);
+    const et = g.acceso.map(a => `<span class="et ${a}">${ACCESO[a]}</span>`);
+    et.push(g.con_la_pc ? '<span class="et auto">Arranca con la PC</span>' : '<span class="et">Se prende a mano</span>');
+    if (g.discos.length) et.push(`<span class="et">Usa ${esc(g.discos.join(' y '))}</span>`);
+    if (g.faltan_discos.length) et.push(`<span class="et falta">Falta ${esc(g.faltan_discos.join(' y '))}</span>`);
     div.innerHTML = `<span class="punto"></span>
-      <div class="info"><div class="nombre">${nombre}</div>
-      <div class="para">${g.para}</div><div class="estado">${g.estado}</div></div>`;
-    const b = document.createElement('button');
-    b.textContent = on ? 'Apagar' : 'Encender';
-    b.className = on ? 'apagar' : '';
-    b.disabled = !on && g.necesita_disco && !e.disco;
-    b.onclick = () => mandar(g.clave, on ? 'apagar' : 'encender', b);
-    div.append(b);
+      <div class="info"><div class="nombre">${enlace(g)}</div>
+        <div class="tenue">${esc(g.para)}</div><div class="etiquetas">${et.join('')}</div></div>
+      <div class="acciones"><span class="estado">${esc(g.estado)}</span></div>`;
+    const acc = div.querySelector('.acciones');
+    if (confirmando === g.clave) {
+      const p = document.createElement('div');
+      p.className = 'confirma';
+      p.textContent = '¿Apagar? Quien lo esté usando se desconecta.';
+      const si = Object.assign(document.createElement('button'), {textContent: 'Sí, apagar', className: 'si'});
+      const no = Object.assign(document.createElement('button'), {textContent: 'Cancelar', className: 'apagar'});
+      si.onclick = () => { confirmando = null; mandar(g.clave, 'apagar', si); };
+      no.onclick = () => { confirmando = null; cargar(); };
+      acc.append(p, si, no);
+    } else {
+      const b = document.createElement('button');
+      b.textContent = on ? 'Apagar' : 'Encender';
+      b.className = on ? 'apagar' : '';
+      b.disabled = !on && g.faltan_discos.length > 0;
+      b.onclick = on ? () => { confirmando = g.clave; cargar(); } : () => mandar(g.clave, 'encender', b);
+      acc.append(b);
+    }
     return div;
   }));
+
+  const bit = await (await fetch('/api/bitacora', {cache: 'no-store'})).json();
+  document.getElementById('bitacora').innerHTML = bit.length
+    ? bit.map(b => `<tr><td>${esc(b.fecha)}</td><td>${esc(b.usuario)} ${esc(b.accion === 'encender' ? 'encendió' : 'apagó')}
+        ${esc(b.servicio)}${b.resultado === 'hecho' ? '' : ' — ' + esc(b.resultado)}<div class="tenue">desde ${esc(b.ip)}</div></td></tr>`).join('')
+    : '<tr><td>Sin cambios todavía.</td></tr>';
 }
+
 async function mandar(clave, que, boton) {
   boton.disabled = true;
   document.getElementById('error').textContent = '';
@@ -75,7 +140,7 @@ async function mandar(clave, que, boton) {
   cargar();
 }
 cargar();
-setInterval(cargar, 4000);
+setInterval(() => { if (!confirmando) cargar(); }, 4000);
 </script>
 </body>
 </html>

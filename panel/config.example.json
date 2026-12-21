@@ -1,0 +1,24 @@
+{
+  "_leeme": "Copia este archivo a panel/config.json (no va a git) y ajústalo a tu casa. Sin config.json el Panel usa este ejemplo. Guía: docs/tablero.md",
+  "discos": {
+    "sistema": {"nombre": "Sistema", "detalle": "El disco de la PC: programas y configuración del NAS", "ruta": "/"},
+    "datos": {"nombre": "Datos", "detalle": "Disco externo: fotos, carpetas de red y respaldos", "ruta": "~/nas/datos"}
+  },
+  "servicios": {
+    "samba": {"para": "Carpetas de red en Windows, la VM y el cel"}
+  },
+  "personas": {
+    "ana": {"nombre": "Ana", "apps": [
+      {"servicio": "immich", "nota": "Con tu cuenta"},
+      {"servicio": "nextcloud", "nota": "Usuario ana"},
+      {"servicio": "samba", "nota": "Usuario ana"},
+      {"servicio": "syncthing", "nota": ""}
+    ]},
+    "luis": {"nombre": "Luis", "apps": [
+      {"servicio": "immich", "nota": "Con su cuenta"},
+      {"servicio": "vm", "nota": "Su escritorio"},
+      {"servicio": "guacamole", "nota": "Sin instalar nada"}
+    ]},
+    "invitado": {"nombre": "Invitado", "apps": []}
+  }
+}

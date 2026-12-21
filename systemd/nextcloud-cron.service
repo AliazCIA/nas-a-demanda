@@ -1,0 +1,6 @@
+[Unit]
+Description=Nextcloud - tareas de fondo (cron.php). Solo corre si Nextcloud está prendido
+[Service]
+Type=oneshot
+ExecCondition=/usr/bin/systemctl --user -q is-active nextcloud.service
+ExecStart=/usr/bin/podman exec -u www-data nextcloud php -f /var/www/html/cron.php

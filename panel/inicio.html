@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NAS</title>
+<style>
+  :root { --fondo:#0b1220; --tarjeta:#162033; --tarjeta2:#1d2940; --borde:#2b3a55; --texto:#e8eef8; --tenue:#93a3bd;
+          --verde:#22c55e; --ambar:#f59e0b; --rojo:#ef4444; --azul:#3b82f6;
+          --casa:#60a5fa; --ts:#a78bfa; --net:#34d399; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:radial-gradient(1200px 600px at 20% -10%, #1b2a4a 0%, var(--fondo) 60%); color:var(--texto);
+         font:16px/1.45 system-ui,sans-serif; min-height:100vh; }
+  main { max-width:1560px; margin:0 auto; padding:18px 20px 40px; }
+  .rejilla { display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:24px; align-items:start; }
+  aside { position:sticky; top:12px; }
+  aside h2:first-child, .izq > section:first-child h2 { margin-top:14px; }
+  header { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  h1 { margin:0; font-size:1.6rem; flex:1; }
+  .pill { padding:6px 12px; border-radius:999px; font-size:.9rem; border:1px solid var(--borde); }
+  .pill.ok { color:#86efac; border-color:#22c55e66; } .pill.aviso { color:#fcd34d; border-color:#f59e0b66; }
+  header a { color:var(--texto); background:var(--tarjeta); border:1px solid var(--borde); padding:8px 14px;
+             border-radius:8px; text-decoration:none; }
+  h2 { font-size:1rem; color:var(--tenue); font-weight:600; margin:28px 0 12px; letter-spacing:.02em; }
+
+  /* Mapa: dónde funciona cada cosa */
+  .mapa { display:grid; grid-template-columns:1fr 2fr 1fr; gap:12px; align-items:start; }
+  #c-tailscale { display:grid; grid-template-columns:1fr 1fr; gap:0 8px; }
+  .carril { background:var(--tarjeta); border:1px solid var(--borde); border-radius:14px; padding:14px; border-top-width:4px; }
+  .carril.casa { border-top-color:var(--casa); } .carril.tailscale { border-top-color:var(--ts); } .carril.internet { border-top-color:var(--net); }
+  .carril h3 { margin:0; font-size:1.05rem; } .carril p { margin:4px 0 10px; color:var(--tenue); font-size:.88rem; }
+  .chip { display:flex; align-items:center; gap:8px; padding:7px 10px; border-radius:9px; background:var(--tarjeta2);
+          margin-top:6px; font-size:.92rem; }
+  .vacio { color:var(--tenue); font-size:.88rem; font-style:italic; }
+
+  /* Personas */
+  .pestanas { display:flex; gap:8px; flex-wrap:wrap; }
+  .pestanas button { font:inherit; padding:10px 18px; border-radius:999px; border:1px solid var(--borde); cursor:pointer;
+                     background:var(--tarjeta); color:var(--texto); }
+  .pestanas button.activa { background:var(--azul); border-color:var(--azul); }
+  .apps { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; margin-top:14px; }
+  .app { background:var(--tarjeta); border:1px solid var(--borde); border-radius:14px; padding:16px; display:flex;
+         flex-direction:column; gap:10px; }
+  .app .cab { display:flex; gap:12px; align-items:center; }
+  .icono { font-size:1.8rem; width:44px; height:44px; display:grid; place-items:center; background:var(--tarjeta2);
+           border-radius:12px; flex:none; }
+  .app b { display:block; font-size:1.05rem; }
+  .tenue { color:var(--tenue); font-size:.88rem; }
+  .punto { display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--tenue); flex:none; }
+  .encendido .punto, .punto.encendido { background:var(--verde); }
+  .cambiando .punto, .punto.cambiando { background:var(--ambar); }
+  .falló .punto, .punto.falló { background:var(--rojo); }
+  .alcance { display:flex; gap:4px; }
+  .alcance span { flex:1; text-align:center; font-size:.74rem; padding:4px 2px; border-radius:6px; background:#0f1729;
+                  color:#4b5a75; border:1px solid #1f2a40; }
+  .alcance .si.casa { color:var(--casa); border-color:#60a5fa55; } .alcance .si.tailscale { color:var(--ts); border-color:#a78bfa55; }
+  .alcance .si.internet { color:var(--net); border-color:#34d39955; }
+  .botones { display:flex; gap:8px; margin-top:auto; }
+  .botones a, .botones button { font:inherit; flex:1; text-align:center; padding:9px 10px; border-radius:9px; border:0;
+                                cursor:pointer; text-decoration:none; color:#fff; background:var(--azul); }
+  .botones .sec { background:#33415a; }
+  .botones button:disabled { opacity:.45; cursor:default; }
+  code { background:#0f1729; border:1px solid var(--borde); border-radius:6px; padding:2px 6px; font-size:.9rem; }
+
+  .discos { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; }
+  .disco { background:var(--tarjeta); border:1px solid var(--borde); border-radius:12px; padding:12px; }
+  .disco.no { border-color:var(--rojo); }
+  .barra { height:6px; background:#0f1729; border-radius:4px; margin-top:8px; overflow:hidden; }
+  .barra i { display:block; height:100%; background:var(--azul); }
+  .admin { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:10px; }
+  .admin a { display:flex; gap:10px; align-items:center; background:var(--tarjeta); border:1px solid var(--borde);
+             border-radius:12px; padding:12px; color:var(--texto); text-decoration:none; }
+  .admin a:hover, .app:hover { border-color:#3b82f6aa; }
+  .admin small { display:block; color:var(--tenue); }
+  .docker { display:flex; flex-wrap:wrap; gap:8px; }
+  .docker > span { display:flex; align-items:center; gap:7px; background:var(--tarjeta); border:1px solid var(--borde);
+                 border-radius:9px; padding:6px 10px; font-size:.88rem; }
+  #error { color:var(--rojo); min-height:1.3em; margin-top:8px; }
+  section > h2 { cursor:pointer; user-select:none; }
+  section > h2::before { content:'▾'; display:inline-block; width:1.1em; transition:transform .15s; }
+  section.cerrada > h2::before { transform:rotate(-90deg); }
+  section.cerrada > .cuerpo { display:none; }
+  button.chip { width:100%; border:1px solid transparent; color:var(--texto); font:inherit; cursor:pointer; text-align:left; }
+  button.chip:hover { border-color:#3b82f6aa; }
+  button.chip .txt { flex:1; min-width:0; }
+  button.chip .txt small { display:block; color:var(--tenue); font-size:.8rem; padding-left:1.6em; }
+  button.chip .que { margin-left:auto; font-size:.8rem; color:var(--tenue); white-space:nowrap; }
+  button.chip:hover .que { color:var(--texto); }
+  .detalle { font-size:.85rem; color:var(--tenue); padding:6px 10px 2px 28px; }
+  @media (max-width:1150px) { .rejilla { grid-template-columns:1fr; } aside { position:static; } }
+  @media (max-width:760px) { .mapa, #c-tailscale { grid-template-columns:1fr; } }
+  aside .discos { grid-template-columns:1fr; gap:8px; }
+  .admin { grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="titulo">NAS</h1>
+    <span id="resumen" class="pill">…</span>
+    <a href="/servicios">Encender y apagar</a>
+    <a href="/ayuda">Guía</a>
+  </header>
+  <div id="error"></div>
+
+  <div class="rejilla">
+  <div class="izq">
+  <section data-s="personas"><h2>¿De quién?</h2><div class="cuerpo">
+  <div class="pestanas" id="pestanas"></div>
+  <div class="apps" id="apps"></div></div></section>
+
+  <section data-s="mapa"><h2>¿Desde dónde funciona cada cosa? <span class="tenue">· toca uno para abrirlo o prenderlo</span></h2><div class="cuerpo">
+  <div class="mapa">
+    <div class="carril casa"><h3>🏠 Solo en casa</h3><p>Con tu wifi o cable.</p><div id="c-casa"></div></div>
+    <div class="carril tailscale"><h3>🔒 Fuera, con Tailscale</h3><p>Prende Tailscale en el aparato. En casa también funciona.</p><div id="c-tailscale"></div></div>
+    <div class="carril internet"><h3>🌐 Desde cualquier lugar</h3><p>Sin prender nada. En casa también funciona.</p><div id="c-internet"></div></div>
+  </div></div></section>
+
+  <section data-s="admin"><h2>Administrar la PC</h2><div class="cuerpo">
+  <div class="admin" id="admin"></div></div></section>
+  </div>
+  <aside>
+  <section data-s="discos"><h2>Discos y esta PC</h2><div class="cuerpo">
+  <div class="discos" id="discos"></div></div></section>
+
+  <section data-s="docker" id="s-docker" hidden><h2>Docker <span class="tenue">· se manejan en Portainer</span></h2><div class="cuerpo">
+  <div class="docker" id="docker"></div></div></section>
+  </aside>
+  </div>
+</main>
+<script>
+const ICONO = {immich:'📷', nextcloud:'☁️', samba:'🗂️', syncthing:'🔄', archivos:'📁', vm:'🖥️', guacamole:'🌐'};
+// Las direcciones salen de /api/estado (bloque "red", desde ~/nas/.env): esta página no lleva IPs escritas.
+let ip = location.hostname === 'localhost' ? '127.0.0.1' : location.hostname;
+let persona = localStorage.getItem('persona');
+let datos = null, abierto = null;
+const cerradas = new Set(JSON.parse(localStorage.getItem('cerradas') || '[]'));
+document.querySelectorAll('section').forEach(sec => {
+  if (cerradas.has(sec.dataset.s)) sec.classList.add('cerrada');
+  sec.querySelector('h2').onclick = () => {
+    sec.classList.toggle('cerrada');
+    cerradas[sec.classList.contains('cerrada') ? 'add' : 'delete'](sec.dataset.s);
+    localStorage.setItem('cerradas', JSON.stringify([...cerradas]));
+  };
+});
+
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function url(g) { return !g.url ? null : g.url.startsWith('http') ? g.url : `http://${ip}${g.url}`; }
+function alcanceMax(g) { return g.acceso.includes('internet') ? 'internet' : g.acceso.includes('tailscale') ? 'tailscale' : 'casa'; }
+function como(g) {  // cómo se abre lo que no es una página
+  if (g.clave === 'samba') return `En el explorador o en Mis archivos: <code>\\\\${esc(ip)}</code>`;
+  if (g.clave === 'vm') return `Windows App → <code>${esc(ip)}</code>`;
+  return '';
+}
+
+function pintar() {
+  const e = datos, G = Object.fromEntries(e.grupos.map(g => [g.clave, g]));
+  // Por el nombre de Tailscale (HTTPS del Panel) los servicios se abren por la IP de Tailscale.
+  if (location.hostname.endsWith('.ts.net') && e.red.tailscale_ip) ip = e.red.tailscale_ip;
+  document.title = e.red.titulo; document.getElementById('titulo').textContent = e.red.titulo;
+  const apagados = e.grupos.filter(g => g.con_la_pc && g.estado !== 'encendido');
+  const sinDisco = e.discos.filter(d => !d.montado);
+  const r = document.getElementById('resumen');
+  r.className = 'pill ' + (apagados.length || sinDisco.length ? 'aviso' : 'ok');
+  r.textContent = sinDisco.length ? `Falta el disco ${sinDisco.map(d => d.nombre).join(', ')}`
+    : apagados.length ? `${apagados.map(g => g.nombre).join(', ')} no está prendido` : 'Todo lo de siempre está funcionando';
+
+  document.getElementById('pestanas').innerHTML = e.personas.map(p =>
+    `<button class="${p.clave === persona ? 'activa' : ''}" data-p="${p.clave}">${esc(p.nombre)}</button>`).join('');
+  document.querySelectorAll('#pestanas button').forEach(b => b.onclick = () => {
+    persona = b.dataset.p; localStorage.setItem('persona', persona); pintar(); });
+
+  const p = e.personas.find(x => x.clave === persona) || e.personas[0];
+  document.getElementById('apps').innerHTML = !p ? '<div class="vacio">Agrega personas en panel/config.json (ver la Guía).</div>' : p.apps.length ? p.apps.map(a => {
+    const g = G[a.servicio], u = url(g), on = g.estado === 'encendido';
+    const alc = ['casa', 'tailscale', 'internet'].map(k =>
+      `<span class="${g.acceso.includes(k) ? 'si ' + k : ''}">${{casa:'🏠 Casa', tailscale:'🔒 Tailscale', internet:'🌐 Internet'}[k]}</span>`).join('');
+    const abrir = u && on ? `<a href="${u}" target="_blank">Abrir</a>` : '';
+    const prender = !on ? `<button data-s="${g.clave}" ${g.faltan_discos.length ? 'disabled' : ''}>Encender</button>` : '';
+    return `<div class="app ${g.estado}">
+      <div class="cab"><div class="icono">${ICONO[g.clave] || '•'}</div>
+        <div><b>${esc(g.nombre)}</b><span class="tenue">${esc(g.app)} · ${esc(a.nota || g.para)}</span></div></div>
+      <div class="tenue"><span class="punto ${g.estado}"></span> ${on ? 'Prendido' : esc(g.estado[0].toUpperCase() + g.estado.slice(1))}
+        · ${g.con_la_pc ? 'arranca con la PC' : 'se prende a mano'}</div>
+      <div class="alcance">${alc}</div>
+      ${como(g) ? `<div class="tenue">${como(g)}</div>` : ''}
+      ${g.faltan_discos.length ? `<div class="tenue" style="color:#fca5a5">Falta el disco ${esc(g.faltan_discos.join(', '))}</div>` : ''}
+      <div class="botones">${abrir}${prender}</div></div>`;
+  }).join('') : `<div class="app"><div class="cab"><div class="icono">👶</div>
+      <div><b>Todavía no tiene cuentas</b><span class="tenue">Fotos, archivos y carpeta de red se crean por separado.</span></div></div>
+      <div class="botones"><a href="/ayuda#persona-nueva">Cómo crearlas</a></div></div>`;
+  document.querySelectorAll('#apps button[data-s]').forEach(b => b.onclick = () => encender(b.dataset.s, b));
+
+  for (const k of ['casa', 'tailscale', 'internet']) {
+    const lista = e.grupos.filter(g => alcanceMax(g) === k);
+    document.getElementById('c-' + k).innerHTML = lista.length
+      ? lista.map(g => {
+          const on = g.estado === 'encendido', u = url(g);
+          const que = !on ? (g.faltan_discos.length ? `Falta ${g.faltan_discos.join(', ')}` : 'Encender')
+                    : u ? 'Abrir ↗' : 'Cómo entrar';
+          return `<button class="chip" data-c="${g.clave}" ${!on && g.faltan_discos.length ? 'disabled' : ''}>
+            <span class="punto ${g.estado}"></span><span class="txt">${ICONO[g.clave] || ''} ${esc(g.nombre)}<small>${esc(g.app)}</small></span>
+            <span class="que">${esc(que)}</span></button>${abierto === g.clave && como(g) ? `<div class="detalle">${como(g)}</div>` : ''}`;
+        }).join('')
+      : '<div class="vacio">Nada por ahora</div>';
+  }
+  document.querySelectorAll('button.chip').forEach(b => b.onclick = () => {
+    const g = G[b.dataset.c];
+    if (g.estado !== 'encendido') return encender(g.clave, b);
+    if (url(g)) return window.open(url(g), '_blank');
+    abierto = abierto === g.clave ? null : g.clave; pintar();
+  });
+
+  document.getElementById('discos').innerHTML = e.discos.map(d => d.montado
+    ? `<div class="disco"><b>${esc(d.nombre)}</b> <span class="tenue">${esc(d.detalle)}</span>
+        ${d.total_gb ? `<div class="tenue">${d.libre_gb} GB libres de ${d.total_gb} GB</div>
+        <div class="barra"><i style="width:${Math.round(100 - d.libre_gb * 100 / d.total_gb)}%"></i></div>` : ''}</div>`
+    : `<div class="disco no"><b>${esc(d.nombre)}</b> <span class="tenue">${esc(d.detalle)}</span><div>No conectado</div></div>`).join('')
+    + `<div class="disco"><b>Esta PC</b> <span class="tenue">procesador y memoria</span>
+        <div class="tenue">Procesador al ${e.pc.cpu_pct} % · Memoria: ${e.pc.ram_libre_gb} GB libres de ${e.pc.ram_total_gb} GB</div>
+        <div class="barra"><i style="width:${Math.round(100 - e.pc.ram_libre_gb * 100 / e.pc.ram_total_gb)}%"></i></div></div>`;
+
+  const fb = G.archivos;
+  const admin = [
+    ['⚡', 'Encender y apagar', 'Servicios, confirmación y últimos cambios', '/servicios'],
+    ...(e.docker.length ? [['🐳', 'Contenedores · Portainer', 'Arrancar, detener y ver registros de Docker', `https://${ip}:9443`]] : []),
+    ['🖥️', 'Consola de la PC · Cockpit', 'Discos, servicios, la VM y una terminal', `https://${ip}:9090`],
+    ['📁', 'Explorador web · FileBrowser', fb.estado === 'encendido' ? 'Mover archivos del NAS, usuario admin' : 'Apagado: préndelo en Encender y apagar', fb.estado === 'encendido' ? url(fb) : '/servicios'],
+    ['🔒', 'Aparatos · Tailscale', 'Qué aparatos están en tu red privada', 'https://login.tailscale.com/admin/machines'],
+    ['📖', 'Guía', 'Qué es cada cosa, agregar personas, cambiar carpetas', '/ayuda'],
+  ];
+  document.getElementById('admin').innerHTML = admin.map(([i, n, d, u]) =>
+    `<a href="${u}" ${u.startsWith('/') ? '' : 'target="_blank"'}><span class="icono">${i}</span><span><b>${esc(n)}</b><small>${esc(d)}</small></span></a>`).join('');
+  document.getElementById('s-docker').hidden = !e.docker.length;  // sin Docker en la PC, no se muestra
+  document.getElementById('docker').innerHTML =
+    e.docker.map(c => `<span><span class="punto ${c.corriendo ? 'encendido' : ''}"></span>${esc(c.nombre)}</span>`).join('');
+}
+
+async function cargar() {
+  datos = await (await fetch('/api/estado', {cache: 'no-store'})).json();
+  pintar();
+}
+async function encender(clave, b) {
+  b.disabled = true;
+  document.getElementById('error').textContent = '';
+  const r = await fetch(`/api/${clave}/encender`, {method: 'POST', headers: {'X-Panel': '1'}});
+  if (!r.ok) document.getElementById('error').textContent = (await r.json()).error;
+  cargar();
+}
+cargar();
+setInterval(cargar, 5000);
+</script>
+</body>
+</html>

@@ -1,127 +1,94 @@
-# Cómo editar el Tablero
+# El Tablero
 
-El Tablero (`http://<NAS_IP>:3000`) se arma con archivos de texto en:
+El Tablero es la página de entrada del NAS: `http://<NAS_IP>:3001` (también responde en `:3000`, donde
+vivía el Tablero viejo de Homepage). Lo sirve el mismo Panel (`panel/panel.py`), así que pide el mismo
+usuario y clave (`PANEL_USUARIO` / `PANEL_PASSWORD` de `.env`).
 
-```
-~/nas/appdata/homepage/
-├─ services.yaml   ← LOS MOSAICOS (esto es lo que más vas a cambiar)
-├─ settings.yaml   ← título, colores, orden y columnas de los grupos
-├─ widgets.yaml    ← la barra de arriba (CPU, memoria, disco, fecha)
-├─ custom.css      ← el estilo (fondo, bordes, tamaños)
-├─ bookmarks.yaml  ← enlaces rápidos sin estado (hoy vacío a propósito)
-├─ docker.yaml     ← opcional: lector de Docker (ver abajo)
-└─ respaldos/      ← copias de cómo estaba antes de cada cambio grande (créala tú)
-```
-
-Ábrelos con cualquier editor de texto (por ejemplo `gnome-text-editor ~/nas/appdata/homepage/services.yaml`).
-**Los cambios a `services.yaml` se ven con solo recargar la página.** Si cambias `settings.yaml`,
-`widgets.yaml` o `custom.css` y no se ve, reinicia el Tablero:
-
-```
-systemctl --user restart nas-tablero
-```
-
-## Antes de tocar: haz una copia
-
-```
-mkdir -p ~/nas/appdata/homepage/respaldos
-cp ~/nas/appdata/homepage/services.yaml ~/nas/appdata/homepage/respaldos/services.yaml.$(date +%F)
-```
-
-Si algo sale mal, regresa la copia con `cp` al revés y recarga.
-
-## Agregar un mosaico
-
-Copia uno que ya exista dentro del grupo que quieras y cámbiale los datos:
-
-```yaml
-- Fotos y archivos:            # ← el grupo (ya existe)
-    - "Ver mis fotos y videos": # ← el nombre: escribe lo que HACE al tocarlo
-        icon: immich.png
-        href: http://<NAS_IP>:2283
-        description: "Qué pasa al tocarlo + qué necesitas antes."
-        siteMonitor: http://host.containers.internal:2283/api/server/ping
-        statusStyle: dot
-```
-
-Qué es cada línea:
-
-| Línea | Para qué | ¿Obligatoria? |
+| Página | Dirección | Qué tiene |
 |---|---|---|
-| nombre (entre comillas) | Lo que se lee grande. Escríbelo como acción: "Ver…", "Abrir…", "Encender…" | sí |
-| `icon` | El dibujo. Nombre de una app (`immich.png`, `portainer.png`…) o uno genérico `mdi-<nombre>` | no |
-| `href` | A dónde lleva al tocarlo. **Sin `href` el mosaico es solo informativo** (no hace nada al tocarlo) | no |
-| `description` | La letra chica. Explica qué pasa y qué hay que prender antes | no |
-| `siteMonitor` | La dirección que se revisa para el punto verde/rojo | no |
-| `statusStyle: dot` | Muestra el punto de color en vez de un número | va junto con `siteMonitor` |
+| Tablero | `/` (y `/inicio`) | Pestañas por persona · desde dónde funciona cada cosa · administrar la PC · discos y uso de la PC · Docker |
+| Encender y apagar | `/servicios` | Cada servicio con su estado, *Encender / Apagar* con confirmación y los últimos cambios |
+| Guía | `/ayuda` | Qué es cada cosa, cómo se usa, agregar a alguien, cambiar cosas, seguridad |
 
-### Las 4 reglas que rompen el Tablero si se olvidan
+## Qué hay en el Tablero
 
-1. **La sangría es con ESPACIOS, nunca tabulador**, y tiene que quedar alineada igual que los de arriba
-   (grupo: 0 espacios · mosaico: 4 · sus datos: 8). Una sangría chueca = el Tablero sale en blanco o con error.
-2. **Si el texto lleva `:` o empieza con un símbolo, ponlo entre comillas** `"así: con comillas"`.
-3. **En `siteMonitor` usa `host.containers.internal`, NUNCA la IP del NAS.** El Tablero vive en un
-   contenedor y desde ahí la IP del NAS no llega a la PC: el punto saldría siempre rojo.
-   En `href` sí va la IP del NAS (ese lo abre tu navegador, no el contenedor).
-4. **El nombre de un grupo en `settings.yaml` debe ser IDÉNTICO al de `services.yaml`** (acentos incluidos);
-   si no, el grupo pierde su ícono y su número de columnas.
+- **¿De quién?** Una pestaña por persona. Cada servicio sale como tarjeta con su app (Immich, Nextcloud,
+  Samba…), una nota corta (qué cuenta usa), si está prendido, si arranca con la PC, desde dónde funciona y
+  un botón: *Abrir* si está prendido, *Encender* si no (desactivado si falta su disco).
+- **¿Desde dónde funciona cada cosa?** Tres columnas: 🏠 solo en casa · 🔒 fuera con Tailscale ·
+  🌐 desde cualquier lugar. Al tocar un servicio se abre, se enciende o (Samba, la VM) dice cómo entrar.
+- **Administrar la PC:** encender y apagar, Cockpit (`:9090`), FileBrowser, Tailscale, la guía y Portainer
+  (`:9443`) si la PC tiene Docker.
+- **Discos y esta PC:** espacio libre de cada disco, "No conectado" si falta, y procesador y memoria.
+- **Docker:** solo si la PC tiene contenedores de Docker (de otros proyectos); solo lectura.
+- Cada sección se pliega tocando su título; el navegador recuerda cuáles cerraste y qué persona elegiste.
+- El letrero de arriba resume: falta un disco, algo que debería arrancar con la PC está apagado, o "Todo lo
+  de siempre está funcionando".
 
-## Mostrar si un contenedor de Docker está corriendo
+Las direcciones salen de `.env` (`NAS_IP`, `NAS_TAILSCALE_IP`, `NAS_TAILSCALE_DNS`, `NEXTCLOUD_URL`,
+`NAS_TITULO`) por `/api/estado`: las páginas no llevan IPs escritas. Abierto por el nombre de Tailscale
+(`*.ts.net`), los servicios se abren por la IP de Tailscale.
 
-Si además usas Docker, el Tablero puede leer el estado de sus contenedores a través de un **lector de solo lectura**
-(nunca le des el socket de Docker directo). Una vez:
+## Tu casa: `panel/config.json`
+
+Lo que es de cada casa vive en `~/nas/panel/config.json` (no va a git; `instalar.sh` lo crea una vez desde
+`panel/config.example.json`). Después de editarlo: `systemctl --user restart nas-panel`.
+
+```json
+{
+  "discos": {
+    "sistema": {"nombre": "Sistema", "detalle": "El disco de la PC", "ruta": "/"},
+    "datos":   {"nombre": "Datos", "detalle": "Disco externo: fotos y carpetas", "ruta": "~/nas/datos"},
+    "juegos":  {"nombre": "Juegos", "detalle": "Disco interno", "ruta": "/mnt/juegos"}
+  },
+  "servicios": {
+    "syncthing": {"acceso": ["casa"]},
+    "nextcloud": {"discos": ["datos", "juegos"]}
+  },
+  "personas": {
+    "ana":  {"nombre": "Ana",  "apps": [{"servicio": "immich", "nota": "Con tu cuenta"},
+                                        {"servicio": "samba",  "nota": "Usuario ana"}]},
+    "luis": {"nombre": "Luis", "apps": []}
+  }
+}
+```
+
+- **`discos`**: los que el Panel vigila. `ruta` es un punto de montaje o una carpeta dentro del disco. Cuenta
+  como conectado solo si está en **otro** sistema de archivos que el del sistema: una carpeta vacía con el
+  mismo nombre no cuenta. El disco `datos` es el que usan por defecto Immich, Nextcloud, Samba, Syncthing y
+  FileBrowser; si no le pones `nombre`, se usa `DISCO_NOMBRE` de `.env`.
+- **`servicios`** (opcional): por servicio puedes cambiar `acceso` (`casa`, `tailscale`, `internet`),
+  `discos` (sin ellos no enciende; un disco que no esté en `discos` cuenta como faltante) y `para` (la
+  descripción). Nada más: qué se arranca y en qué orden vive en el código (`GRUPOS` de `panel/panel.py`).
+- **`personas`**: quién aparece en las pestañas y qué ve. Servicios válidos: `immich`, `nextcloud`, `samba`,
+  `syncthing`, `archivos`, `vm`, `guacamole`. Uno que tu casa no tenga (Nextcloud sin `NEXTCLOUD_URL`, la VM
+  sin `VM_NOMBRE`) simplemente no se muestra. Una persona sin servicios sale con un botón a la guía
+  "Agregar a alguien".
+
+## "Arranca con la PC"
+
+La etiqueta sale de systemd (`systemctl --user show default.target -p Wants`), no de una lista escrita:
 
 ```bash
-docker run -d --name lector-docker --restart always -p 172.17.0.1:2375:2375 \
-  -v /var/run/docker.sock:/var/run/docker.sock:ro -e CONTAINERS=1 -e POST=0 tecnativa/docker-socket-proxy
+systemctl --user enable immich-autoarranque    # Immich arranca solo (espera al disco)
+systemctl --user enable samba-autoarranque     # Samba arranca solo (espera al disco)
+systemctl --user disable immich-autoarranque   # vuelve a "se prende a mano"
 ```
 
-Descomenta `docker-pc` en `docker.yaml` (solo lista contenedores; detener, exec e imágenes dan 403 y desde la
-LAN no se ve). Luego agrega al mosaico estas 2 líneas (el nombre sale de `docker ps`):
+Nextcloud se activa descomentando `[Install]` en `stack/nextcloud.container` (ver [nextcloud.md](nextcloud.md)).
 
-```yaml
-        server: docker-pc
-        container: nombre-del-contenedor
-```
+## Cambiar las páginas
 
-Solo **lee**: arrancar o detener se hace en Portainer.
-
-**Resumen de Portainer** (en ejecución / detenidos / total): crea una llave en Portainer (My account → Access
-tokens), ponla en `HOMEPAGE_VAR_PORTAINER_KEY` de `~/nas/tablero.env`, descomenta el mosaico de Portainer en
-`services.yaml` y `systemctl --user restart nas-tablero` (el Tablero solo lee la llave al arrancar; sin reiniciar
-sale "Invalid JWT token").
-
-## Cambiar algo que ya existe
-
-- **Cambiar el texto:** edita el nombre o la `description` en `services.yaml` y recarga.
-- **Mover un mosaico a otro grupo:** corta sus líneas y pégalas debajo del otro grupo (respeta la sangría).
-- **Cambiar el orden de los grupos:** en `settings.yaml`, bajo `layout:`, el orden de arriba a abajo es el orden en pantalla.
-- **Más o menos columnas en un grupo:** `columns:` en `settings.yaml`.
-- **Que un grupo salga cerrado:** `initiallyCollapsed: true` en `settings.yaml` (así está "Desde fuera de casa").
-- **Quitar un mosaico:** borra sus líneas (desde el `- "Nombre":` hasta antes del siguiente).
-
-## Íconos
-
-- Apps conocidas: `<app>.png`. Lista completa en https://dashboardicons.com (busca la app y usa el nombre que sale).
-- Genéricos: `mdi-<nombre>` de https://pictogrammers.com/library/mdi/ (p. ej. `mdi-power`, `mdi-folder-network`).
-- Si el ícono sale roto (un cuadrito con "logo"), el nombre no existe: prueba otro.
+Son HTML simples en `~/nas/panel/` (`inicio.html`, `index.html`, `ayuda.html`), sin compilar nada: edita y
+recarga. Un servicio nuevo se agrega en `GRUPOS` de `panel/panel.py` (AGENTS.md §2) y su ícono en `ICONO`
+de `inicio.html`. Antes de cerrar un cambio: `python3 -m unittest discover -s tests -v`.
 
 ## Si algo sale mal
 
-- **Página en blanco o con error:** casi siempre es sangría o comillas. Ve el error con
-  `podman logs --since 5m nas_tablero` o regresa la copia de `respaldos/`.
-- **Un punto rojo que debería estar verde:** revisa que `siteMonitor` use `host.containers.internal`
-  y que el servicio esté prendido en el Panel (Fotos, Archivos, Syncthing, Samba y el Windows arrancan a demanda).
-- **Error 400 al abrir el Tablero desde otra dirección:** esa dirección tiene que estar en `HOMEPAGE_ALLOWED_HOSTS`
-  de `~/nas/tablero.env`; luego `systemctl --user restart nas-tablero`.
-
-- **Recién reiniciado sale en inglés o con grupos de ejemplo ("My First Group"):** es normal por unos
-  segundos; el Tablero se regenera solo al abrirlo en el navegador. Si no, recarga la página.
-
-## Qué NO se configura aquí
-
-- **Encender/apagar servicios:** eso es el Panel (`panel/panel.py`), no el Tablero.
-- **El punto del Windows** lo calcula el Panel en `http://…:3001/salud/vm`: verde solo si la VM está prendida
-  **y** su RDP ya contesta.
-
-Documentación oficial completa: https://gethomepage.dev/configs/services/
+- **Pide usuario y clave otra vez:** son `PANEL_USUARIO` / `PANEL_PASSWORD` de `~/nas/.env` (`~/nas/bin/claves.sh`).
+- **No abre en `:3000`:** algo más ocupa ese puerto (p. ej. el Tablero viejo):
+  `systemctl --user stop nas-tablero` y `systemctl --user restart nas-panel`. Sin el 3000, el Panel sigue en el `:3001`.
+- **Un disco sale "No conectado" estando conectado:** revisa su `ruta` en `config.json` y que
+  `~/nas/datos` apunte a la carpeta del disco.
+- **No ves una persona o un servicio:** revisa `config.json` (un JSON con una coma de más no carga:
+  `python3 -m json.tool ~/nas/panel/config.json`) y reinicia el Panel.
