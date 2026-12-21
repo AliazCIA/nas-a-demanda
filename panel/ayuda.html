@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía del NAS</title>
+<style>
+  :root { --fondo:#0f172a; --tarjeta:#1e293b; --borde:#334155; --texto:#e2e8f0; --tenue:#94a3b8; --azul:#93c5fd;
+          --morado:#c4b5fd; --verde:#86efac; --ambar:#fcd34d; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--fondo); color:var(--texto); font:16px/1.55 system-ui,sans-serif; }
+  main { max-width:900px; margin:0 auto; padding:16px 16px 60px; }
+  header { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  h1 { font-size:1.5rem; margin:0; flex:1; }
+  header a { color:var(--texto); background:var(--tarjeta); border:1px solid var(--borde); padding:8px 14px;
+             border-radius:8px; text-decoration:none; }
+  nav { display:flex; flex-wrap:wrap; gap:6px; margin:14px 0 4px; }
+  nav a { color:var(--azul); font-size:.9rem; border:1px solid var(--borde); border-radius:999px; padding:3px 10px;
+          text-decoration:none; }
+  h2 { margin:34px 0 8px; font-size:1.25rem; border-bottom:1px solid var(--borde); padding-bottom:6px; }
+  h3 { margin:22px 0 6px; font-size:1.05rem; }
+  table { width:100%; border-collapse:collapse; font-size:.92rem; margin:8px 0; }
+  th, td { text-align:left; padding:7px 6px; border-bottom:1px solid var(--borde); vertical-align:top; }
+  th { color:var(--tenue); font-weight:600; }
+  code { background:#0b1222; border:1px solid var(--borde); border-radius:5px; padding:1px 5px; font-size:.88em; }
+  pre { background:#0b1222; border:1px solid var(--borde); border-radius:8px; padding:10px 12px; overflow-x:auto;
+        font-size:.85rem; line-height:1.45; }
+  .et { font-size:.78rem; padding:1px 8px; border-radius:999px; border:1px solid var(--borde); white-space:nowrap; }
+  .casa { color:var(--azul); } .tailscale { color:var(--morado); } .internet { color:var(--verde); } .auto { color:var(--ambar); }
+  ol, ul { padding-left:22px; } li { margin:3px 0; }
+  .nota { background:var(--tarjeta); border-left:3px solid var(--ambar); padding:8px 12px; border-radius:6px; }
+  .tenue { color:var(--tenue); }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Guía del NAS</h1>
+  <a href="/">Inicio</a> <a href="/servicios">Encender y apagar</a>
+</header>
+<nav>
+  <a href="#mapa">Qué hay</a><a href="#acceso">Desde dónde entro</a><a href="#personas">Cada persona</a>
+  <a href="#usar">Cómo se usa</a><a href="#persona-nueva">Agregar a alguien</a>
+  <a href="#cambiar">Cambiar cosas</a><a href="#seguridad">Seguridad</a><a href="#problemas">Si algo falla</a>
+</nav>
+
+<h2 id="mapa">Qué hay</h2>
+<h3>Discos</h3>
+<table>
+  <thead><tr><th>Disco</th><th>Qué guarda</th><th>Ruta en la PC</th></tr></thead>
+  <tbody id="t-discos"><tr><td colspan="3" class="tenue">Cargando…</td></tr></tbody>
+</table>
+
+<h3>Servicios</h3>
+<p>Las etiquetas son las mismas que en el Panel:
+<span class="et casa">En casa</span> solo en tu wifi o cable ·
+<span class="et tailscale">Fuera con Tailscale</span> fuera de casa con Tailscale prendido en el aparato ·
+<span class="et internet">Fuera sin VPN</span> desde cualquier lugar, sin prender nada ·
+<span class="et auto">Arranca con la PC</span> se enciende solo; los demás se prenden en el Panel.</p>
+<table>
+  <tr><th>Servicio</th><th>Para qué</th><th>Dirección</th></tr>
+  <tr><td>Fotos (Immich)</td><td>Fotos y videos; cada persona tiene su cuenta y el cel sube las suyas solo</td><td><code>http://<span data-red="nas_ip"></span>:2283</code></td></tr>
+  <tr data-si="nextcloud"><td>Archivos tipo Dropbox (Nextcloud)</td><td>Tus carpetas desde la app de Nextcloud, en casa o fuera, sin VPN</td><td><code data-red="nextcloud_url"></code></td></tr>
+  <tr><td>Carpetas de red (Samba)</td><td>Las carpetas del disco como unidad en Windows, la VM y el cel</td><td><code>\\<span data-red="nas_ip"></span></code></td></tr>
+  <tr><td>Respaldo continuo (Syncthing)</td><td>Copia automática de carpetas de cels y laptops al disco de datos</td><td><code>http://<span data-red="nas_ip"></span>:8384</code></td></tr>
+  <tr><td>Explorador web (FileBrowser)</td><td>Ver y mover archivos del NAS desde el navegador (uso de administrador)</td><td><code>http://<span data-red="nas_ip"></span>:8081</code></td></tr>
+  <tr data-si="vm"><td>Windows (VM)</td><td>Un escritorio de Windows por la app Windows App</td><td><code data-red="nas_ip"></code></td></tr>
+  <tr><td>Panel (este sitio)</td><td>El inicio de cada persona, prender y apagar servicios, últimos cambios y esta guía</td><td><code>http://<span data-red="nas_ip"></span>:<span data-red="panel_puerto"></span></code></td></tr>
+</table>
+
+<h2 id="acceso">Desde dónde entro</h2>
+<table>
+  <tr><th>Quiero…</th><th>En casa</th><th>Fuera de casa</th></tr>
+  <tr><td>Fotos</td><td>App Immich → <code>http://<span data-red="nas_ip"></span>:2283</code></td><td>Prende Tailscale → <code>http://<span data-red="tailscale_ip"></span>:2283</code></td></tr>
+  <tr data-si="nextcloud"><td>Mis archivos</td><td colspan="2">App Nextcloud → <code data-red="nextcloud_url"></code> (la misma en todos lados, sin Tailscale)</td></tr>
+  <tr><td>Carpeta de red</td><td>Servidor <code data-red="nas_ip"></code></td><td>Prende Tailscale → servidor <code data-red="tailscale_ip"></code></td></tr>
+  <tr><td>Prender o apagar algo</td><td><code>http://<span data-red="nas_ip"></span>:<span data-red="panel_puerto"></span></code></td><td>Prende Tailscale → <code>https://<span data-red="tailscale_dns"></span></code></td></tr>
+  <tr data-si="vm"><td>Windows (VM)</td><td>Windows App → <code data-red="nas_ip"></code></td><td>Prende Tailscale → <code data-red="tailscale_ip"></code></td></tr>
+</table>
+
+<h2 id="personas">Cada persona</h2>
+<p>Lo que ve cada quien en el inicio. Se cambia en <code>~/nas/panel/config.json</code> (ver <a href="#cambiar-personas">Cambiar quién ve qué</a>).</p>
+<table>
+  <thead><tr><th>Persona</th><th>Servicios</th></tr></thead>
+  <tbody id="t-personas"><tr><td colspan="2" class="tenue">Cargando…</td></tr></tbody>
+</table>
+<p>Las claves de todo: en la PC, abre una terminal y escribe <code>~/nas/bin/claves.sh</code>.</p>
+
+<h2 id="usar">Cómo se usa</h2>
+<h3>Fotos (Immich)</h3>
+<ol>
+  <li>Instala la app <b>Immich</b> en el cel.</li>
+  <li>Servidor: <code>http://<span data-red="nas_ip"></span>:2283</code>. Entra con tu correo y contraseña de Immich.</li>
+  <li>En la app: <b>Respaldo</b> → elige los álbumes del cel que se suben solos.</li>
+</ol>
+<div data-si="nextcloud">
+<h3>Archivos tipo Dropbox (Nextcloud)</h3>
+<ol>
+  <li>Instala la app <b>Nextcloud</b> (Play Store, App Store o F-Droid).</li>
+  <li>Dirección: <code data-red="nextcloud_url"></code>. Usuario y contraseña de <code>claves.sh</code>.</li>
+  <li>La primera vez pide el código de 6 dígitos de tu app de verificación (Google Authenticator o Aegis).</li>
+  <li>Dentro verás tus carpetas y las carpetas de red que el administrador te haya dado. Mantén presionado un archivo → <b>Disponible sin conexión</b> para tenerlo en el cel.</li>
+</ol>
+</div>
+<h3>Carpetas de red (Samba)</h3>
+<ul>
+  <li><b>Windows / VM:</b> Explorador de archivos → barra de dirección → <code>\\<span data-red="nas_ip"></span>\archivos</code>. Marca "Recordar credenciales".</li>
+  <li><b>Android:</b> en tu explorador de archivos → Almacenamiento de red → Agregar → Unidad de red (SMB). Servidor <code data-red="nas_ip"></code>, tu usuario de Samba.</li>
+  <li><b>iPhone:</b> Archivos → ··· → Conectarse al servidor → <code>smb://<span data-red="nas_ip"></span></code>.</li>
+  <li><b>En la PC del NAS:</b> están en el disco directo, en <code>~/nas/datos/</code>.</li>
+</ul>
+<div data-si="vm">
+<h3>Windows (VM)</h3>
+<p>Préndelo en el Panel y espera como 1 minuto a que esté listo. Después entra con la app Windows App a <code data-red="nas_ip"></code>.</p>
+</div>
+
+<h2 id="persona-nueva">Agregar a alguien</h2>
+<p>Cada servicio tiene sus propias cuentas. Crea solo las que esa persona vaya a usar.</p>
+<h3>1. Fotos (Immich)</h3>
+<ol>
+  <li>Entra a Immich con la cuenta de administrador (la primera que se creó).</li>
+  <li>Tu foto (arriba a la derecha) → <b>Administración</b> → <b>Usuarios</b> → <b>Crear usuario</b>.</li>
+  <li>Pon su correo, nombre y una contraseña temporal. Sus fotos quedan separadas de las de los demás.</li>
+</ol>
+<div data-si="nextcloud">
+<h3>2. Archivos (Nextcloud)</h3>
+<ol>
+  <li>Entra a Nextcloud con la cuenta de administrador → tu foto → <b>Cuentas</b> → <b>Nueva cuenta</b>.</li>
+  <li>Le pedirá configurar su verificación en dos pasos al entrar la primera vez (es obligatoria para todos).</li>
+  <li>Para darle una carpeta de red: tu foto → <b>Configuración de administración</b> → <b>Almacenamiento externo</b> → en la carpeta, agrega su usuario en "Disponible para".</li>
+</ol>
+</div>
+<h3>3. Carpeta de red (Samba)</h3>
+<p>En una terminal de la PC:</p>
+<pre>gnome-text-editor ~/nas/appdata/samba/samba.env</pre>
+<ol>
+  <li>Agrega su usuario y contraseña: <code>ACCOUNT_ana=su-contraseña</code> (cambia <code>ana</code> por su usuario).</li>
+  <li>En la carpeta que pueda usar, agrégala a <code>valid users</code>: <code>valid users = usuario ana</code></li>
+  <li>Guarda y reinicia Samba: <code>systemctl --user restart nas-samba</code></li>
+</ol>
+<h3>4. Que aparezca en el inicio</h3>
+<p>Agrégala a <code>personas</code> en <code>~/nas/panel/config.json</code> (ver <a href="#cambiar-personas">abajo</a>).</p>
+
+<h2 id="cambiar">Cambiar cosas</h2>
+<h3 id="cambiar-personas">Cambiar quién ve qué (y los discos)</h3>
+<p>Todo lo de tu casa vive en <code>~/nas/panel/config.json</code> (si no existe, copia <code>config.example.json</code>).
+Cada persona lleva la lista de servicios que ve y una nota corta:</p>
+<pre>"personas": {
+  "ana": {"nombre": "Ana", "apps": [
+    {"servicio": "immich", "nota": "Con su cuenta"},
+    {"servicio": "samba", "nota": "Usuario ana"}
+  ]}
+}</pre>
+<p>Los servicios válidos son <code>immich</code>, <code>nextcloud</code>, <code>samba</code>, <code>syncthing</code>,
+<code>archivos</code>, <code>vm</code> y <code>guacamole</code>. Después reinicia el Panel:
+<code>systemctl --user restart nas-panel</code></p>
+<h3>Agregar una carpeta de red nueva</h3>
+<ol>
+  <li>Crea la carpeta en el disco de datos, por ejemplo <code>mkdir ~/nas/datos/fotos-viejas</code>.</li>
+  <li>En <code>~/nas/stack/nas-samba.container</code> agrega: <code>Volume=%h/nas/datos/fotos-viejas:/shares/fotos-viejas</code></li>
+  <li>En <code>~/nas/appdata/samba/samba.env</code> agrega:<br>
+    <code>SAMBA_VOLUME_CONFIG_fotosviejas=[fotos-viejas]; path=/shares/fotos-viejas; valid users = usuario; guest ok = no; read only = no; browseable = yes</code></li>
+  <li>Aplica: <code>systemctl --user daemon-reload && systemctl --user restart nas-samba</code></li>
+</ol>
+<p class="nota">Usa el mismo nombre para la carpeta y para la red, y que diga de qué disco es si tienes varios: así se reconoce en cualquier aparato.</p>
+<h3>Cambiar una contraseña</h3>
+<ul>
+  <li><b>Samba y Panel:</b> en <code>~/nas/.env</code> (y la de Samba también en <code>samba.env</code>). Después reinicia ese servicio.</li>
+  <li><b>Immich<span data-si="nextcloud"> y Nextcloud</span>:</b> dentro de cada app → tu foto → Configuración → Seguridad.</li>
+</ul>
+<h3>Que algo arranque solo con la PC, o que ya no</h3>
+<pre>systemctl --user enable samba-autoarranque     # arranca solo (espera a que el disco esté montado)
+systemctl --user disable samba-autoarranque    # se prende a mano en el Panel</pre>
+<p>Immich usa <code>immich-autoarranque</code> y Samba <code>samba-autoarranque</code><span data-si="nextcloud">; Nextcloud se
+activa quitando el <code>#</code> de su sección <code>[Install]</code> en <code>~/nas/stack/nextcloud.container</code></span>.
+El Panel muestra la etiqueta "Arranca con la PC" leyendo esto directo, así que siempre coincide.</p>
+<h3>Prender o apagar desde la terminal</h3>
+<pre>systemctl --user start nas-samba      # o: immich-server, nas-syncthing, nas-archivos, nextcloud
+systemctl --user stop nas-samba</pre>
+<h3>Dónde está cada configuración</h3>
+<table>
+  <tr><th>Qué</th><th>Archivo</th></tr>
+  <tr><td>Servicios (qué contenedor, qué carpetas, qué puertos)</td><td><code>~/nas/stack/*.container</code></td></tr>
+  <tr><td>Direcciones y claves</td><td><code>~/nas/.env</code> (se ven con <code>~/nas/bin/claves.sh</code>)</td></tr>
+  <tr><td>Discos, personas y qué ve cada una</td><td><code>~/nas/panel/config.json</code></td></tr>
+  <tr><td>Carpetas de red</td><td><code>~/nas/appdata/samba/samba.env</code></td></tr>
+  <tr><td>Panel, inicio y esta guía</td><td><code>~/nas/panel/</code></td></tr>
+  <tr><td>Registro de quién prendió o apagó qué</td><td><code>~/nas/appdata/panel/bitacora.jsonl</code></td></tr>
+</table>
+
+<h2 id="seguridad">Seguridad</h2>
+<ul>
+  <li data-si="nextcloud"><b>Solo Nextcloud se ve desde internet.</b> Pasa por Tailscale Funnel: no hay puertos abiertos en el módem. Pide contraseña y código de 6 dígitos, y frena a quien se equivoca muchas veces.</li>
+  <li><b>Todo lo demás</b> (Panel, Immich, Samba<span data-si="vm">, la VM</span>) solo responde en casa o por Tailscale.</li>
+  <li>El Panel pide usuario y contraseña, y anota cada encendido y apagado con fecha, usuario y desde dónde.</li>
+  <li data-si="nextcloud">Para quitar Nextcloud de internet: <code>tailscale funnel --https=8443 off</code></li>
+</ul>
+
+<h2 id="problemas">Si algo falla</h2>
+<table>
+  <tr><th>Pasa esto</th><th>Haz esto</th></tr>
+  <tr><td>Un disco sale "No conectado" en el Panel</td><td>Revisa el cable. Los servicios que lo usan no se dejan prender hasta que vuelva.</td></tr>
+  <tr><td>Un servicio sale apagado en el inicio</td><td>Tócalo para prenderlo, o préndelo en Encender y apagar.</td></tr>
+  <tr><td>El cel no entra a la carpeta de red</td><td>En casa: que esté en tu wifi. Fuera: que Tailscale esté prendido y uses <code data-red="tailscale_ip"></code>.</td></tr>
+  <tr data-si="nextcloud"><td>Nextcloud no abre</td><td>Revisa en el Panel que esté encendido y que la PC no esté suspendida.</td></tr>
+</table>
+</main>
+<script>
+// Las direcciones salen de /api/estado (desde ~/nas/.env): esta guía no lleva datos de ninguna casa escritos.
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+fetch('/api/estado', {cache: 'no-store'}).then(r => r.json()).then(e => {
+  document.querySelectorAll('[data-red]').forEach(el => { el.textContent = e.red[el.dataset.red] ?? ''; });
+  const hay = {nextcloud: !!e.red.nextcloud_url, vm: e.red.vm};
+  document.querySelectorAll('[data-si]').forEach(el => { if (!hay[el.dataset.si]) el.hidden = true; });
+  document.getElementById('t-discos').innerHTML = e.discos.map(d =>
+    `<tr><td>${esc(d.nombre)}</td><td>${esc(d.detalle)}</td><td><code>${esc(d.ruta)}</code></td></tr>`).join('');
+  const G = Object.fromEntries(e.grupos.map(g => [g.clave, g]));
+  document.getElementById('t-personas').innerHTML = e.personas.map(p =>
+    `<tr><td>${esc(p.nombre)}</td><td>${p.apps.length ? p.apps.map(a =>
+      `${esc(G[a.servicio].nombre)} (${esc(G[a.servicio].app)})${a.nota ? ' · ' + esc(a.nota) : ''}`).join('<br>')
+      : '<span class="tenue">Sin cuentas todavía</span>'}</td></tr>`).join('');
+});
+</script>
+</body>
+</html>

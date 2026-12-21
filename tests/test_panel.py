@@ -288,5 +288,28 @@ class ConfigDeLaCasa(unittest.TestCase):
         self.assertEqual(panel.GRUPOS["syncthing"]["url"], ":8384")
 
 
+class Paginas(Base):
+    def test_raiz_es_el_inicio_servicios_el_panel_y_ayuda_la_guia(self):
+        self.assertIn("¿De quién?", self.pedir("/")[1].decode())
+        self.assertEqual(self.pedir("/inicio")[1], self.pedir("/")[1])  # compatibilidad con enlaces viejos
+        self.assertIn("Panel del NAS", self.pedir("/servicios")[1].decode())
+        self.assertIn("Agregar a alguien", self.pedir("/ayuda")[1].decode())
+        self.assertEqual(self.pedir("/no-existe")[0], 404)
+
+    def test_ninguna_pagina_se_ve_sin_login(self):
+        for ruta in ("/", "/inicio", "/servicios", "/ayuda", "/api/bitacora"):
+            self.assertEqual(self.pedir(ruta, usuario=None)[0], 401, ruta)
+
+    def test_las_paginas_no_llevan_direcciones_escritas_y_piden_solo_datos_que_existen(self):
+        import re
+        red = self.estado()["red"]
+        for html in (RAIZ / "panel").glob("*.html"):
+            t = html.read_text()
+            ips = set(re.findall(r"\b\d{1,3}(?:\.\d{1,3}){3}\b", t)) - {"127.0.0.1"}
+            self.assertEqual(ips, set(), html.name)
+            self.assertNotRegex(t, r"[a-z0-9-]+\.[a-z0-9-]+\.ts\.net", html.name)
+            self.assertLessEqual(set(re.findall(r'data-red="([a-z_]+)"', t)), set(red), html.name)
+
+
 if __name__ == "__main__":
     unittest.main()
