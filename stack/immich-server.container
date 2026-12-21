@@ -8,6 +8,8 @@ ContainerName=immich_server
 Network=nas.network
 UserNS=keep-id
 Volume=%h/nas/datos/fotos:/data
+# Caché de Immich v4 (datos que se pueden volver a bajar; conviene en SSD)
+Volume=%h/nas/appdata/immich/cache:/cache:Z
 Volume=/etc/localtime:/etc/localtime:ro
 EnvironmentFile=%h/nas/.env
 PublishPort=2283:2283
