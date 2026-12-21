@@ -1,0 +1,11 @@
+[Unit]
+Description=Nextcloud - base de datos (en el disco del sistema, nunca en NTFS)
+[Container]
+Image=docker.io/library/postgres:17-alpine
+ContainerName=nextcloud_db
+Network=nas.network
+Volume=%h/nas/appdata/nextcloud/db:/var/lib/postgresql/data:Z
+PodmanArgs=--env POSTGRES_PASSWORD=${NC_DB_PASSWORD} --env POSTGRES_USER=${NC_DB_USER} --env POSTGRES_DB=nextcloud
+[Service]
+EnvironmentFile=%h/nas/.env
+Restart=always

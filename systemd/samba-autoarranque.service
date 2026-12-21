@@ -1,0 +1,13 @@
+[Unit]
+Description=OPCIONAL - enciende Samba al arrancar la PC, cuando el disco de datos ya está montado. Apagar/encender a mano sigue en el Panel
+After=default.target
+
+[Service]
+Type=oneshot
+# El disco externo lo monta la sesión gráfica DESPUÉS de los servicios de usuario: esperar a que ~/nas/datos
+# sea otro disco que $HOME (misma regla que el Panel). Actívalo con: systemctl --user enable samba-autoarranque
+ExecStart=/bin/bash -c 'until [ -d %h/nas/datos ] && [ "$(stat -L -c %%d %h/nas/datos)" != "$(stat -c %%d %h)" ]; do sleep 10; done; systemctl --user start nas-samba.service'
+TimeoutStartSec=infinity
+
+[Install]
+WantedBy=default.target

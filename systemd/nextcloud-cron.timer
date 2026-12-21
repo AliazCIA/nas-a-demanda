@@ -1,0 +1,7 @@
+[Unit]
+Description=Nextcloud - tareas de fondo cada 5 min (actívalo con: systemctl --user enable --now nextcloud-cron.timer)
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=5min
+[Install]
+WantedBy=timers.target

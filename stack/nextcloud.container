@@ -1,0 +1,29 @@
+[Unit]
+Description=Nextcloud - archivos tipo Dropbox (OPCIONAL, ver docs/nextcloud.md). Solo escucha en 127.0.0.1; desde fuera entra por Tailscale Funnel :8443
+Requires=nextcloud-db.service nextcloud-redis.service
+After=nextcloud-db.service nextcloud-redis.service
+[Container]
+Image=docker.io/library/nextcloud:35-apache
+ContainerName=nextcloud
+Network=nas.network
+# www-data (33) del contenedor = tu usuario en el host: así puede leer/escribir las carpetas de red.
+UserNS=keep-id:uid=33,gid=33
+User=0:0
+PublishPort=127.0.0.1:8095:80
+Volume=%h/nas/appdata/nextcloud/html:/var/www/html:Z
+# Los archivos propios de Nextcloud: en un disco con sistema de archivos Linux (ext4/btrfs), NUNCA NTFS/exFAT.
+Volume=%h/nas/datos/nextcloud-datos:/var/www/html/data:Z
+# Carpetas de red que se ven dentro de Nextcloud como "Almacenamiento externo" (una línea por carpeta).
+Volume=%h/nas/datos/archivos:/externos/archivos
+Environment=POSTGRES_HOST=nextcloud_db POSTGRES_DB=nextcloud REDIS_HOST=nextcloud_redis
+Environment=OVERWRITEPROTOCOL=https
+Environment=PHP_UPLOAD_LIMIT=16G PHP_MEMORY_LIMIT=1G
+# ${VAR} se llena desde .env gracias al EnvironmentFile de [Service] (no del de [Container]): ver docs/nextcloud.md §Gotchas.
+PodmanArgs=--env POSTGRES_USER=${NC_DB_USER} --env POSTGRES_PASSWORD=${NC_DB_PASSWORD} --env NEXTCLOUD_ADMIN_USER=${NC_ADMIN_USER} --env NEXTCLOUD_ADMIN_PASSWORD=${NC_ADMIN_PASSWORD} --env NEXTCLOUD_TRUSTED_DOMAINS=${NAS_TAILSCALE_DNS} --env OVERWRITEHOST=${NAS_TAILSCALE_DNS}:8443
+[Service]
+EnvironmentFile=%h/nas/.env
+Restart=always
+TimeoutStartSec=900
+# A demanda por defecto. Para que arranque con la PC, quita los # de abajo y corre: systemctl --user daemon-reload
+#[Install]
+#WantedBy=default.target

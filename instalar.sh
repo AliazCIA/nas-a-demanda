@@ -29,7 +29,7 @@ if [[ ! -L "$N/datos" ]]; then
 fi
 
 # 3) appdata: configuración y bases de datos, SIEMPRE en el disco del sistema (Linux), nunca en el externo.
-mkdir -p "$N"/appdata/{panel,filebrowser,immich/postgres,syncthing,guacamole}
+mkdir -p "$N"/appdata/{panel,filebrowser,immich/postgres,syncthing,guacamole,nextcloud/html,nextcloud/db}
 [[ -f "$N/appdata/filebrowser/config.yaml" ]] || cp "$N/plantillas/filebrowser/config.yaml" "$N/appdata/filebrowser/"
 
 # Lo de tu casa (discos, personas, qué ve cada una) para el Tablero: se copia UNA vez; después es tuyo.
