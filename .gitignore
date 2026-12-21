@@ -1,5 +1,6 @@
 # Tu instalación: valores, secretos, datos. NUNCA a git (lo vigila scripts/verificar-sin-datos-personales.sh).
 .env
+panel/config.json
 tablero.env
 appdata/
 datos
