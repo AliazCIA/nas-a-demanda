@@ -10,7 +10,7 @@ done
 
 # 1) Secretos: se crean desde los ejemplos y se detiene para que los llenes.
 falta=0
-for f in .env tablero.env; do
+for f in .env; do
     if [[ ! -f "$N/$f" ]]; then
         cp "$N/$f.example" "$N/$f"; chmod 600 "$N/$f"
         echo "→ Creé $f desde $f.example: llénalo."; falta=1
@@ -29,22 +29,20 @@ if [[ ! -L "$N/datos" ]]; then
 fi
 
 # 3) appdata: configuración y bases de datos, SIEMPRE en el disco del sistema (Linux), nunca en el externo.
-mkdir -p "$N"/appdata/{homepage,filebrowser,immich/postgres,syncthing,guacamole}
+mkdir -p "$N"/appdata/{panel,filebrowser,immich/postgres,syncthing,guacamole}
 [[ -f "$N/appdata/filebrowser/config.yaml" ]] || cp "$N/plantillas/filebrowser/config.yaml" "$N/appdata/filebrowser/"
 
-# Las plantillas del Tablero se copian UNA vez, llenando ${VARIABLES} con .env; después el Tablero es tuyo.
+# Lo de tu casa (discos, personas, qué ve cada una) para el Tablero: se copia UNA vez; después es tuyo.
+if [[ ! -f "$N/panel/config.json" ]]; then
+    cp "$N/panel/config.example.json" "$N/panel/config.json"
+    echo "→ Creé panel/config.json: pon tus discos y tus personas (guía: docs/tablero.md)."
+fi
+
 python3 - "$N" <<'EOF'
-import re, sys
+import sys
 from pathlib import Path
 n = Path(sys.argv[1])
 env = dict(l.split("=", 1) for l in (n / ".env").read_text().splitlines() if "=" in l and not l.startswith("#"))
-destino = n / "appdata/homepage"
-for p in (n / "plantillas/homepage").iterdir():
-    d = destino / p.name
-    if d.exists():
-        continue
-    d.write_text(re.sub(r"\$\{([A-Z_]+)\}", lambda m: env.get(m.group(1), m.group(0)), p.read_text()))
-    print(f"→ Tablero: creé {d.relative_to(n)}")
 vm = env.get("VM_NOMBRE", "").strip()
 g = n / "appdata/guacamole/user-mapping.xml"
 if vm and not g.exists():
@@ -56,13 +54,20 @@ EOF
 # 4) Enlaza los quadlets y servicios de usuario (editar el repo = editar el sistema).
 D="$HOME/.config/containers/systemd"; U="$HOME/.config/systemd/user"
 mkdir -p "$D" "$U"
+# Enlaces a archivos que el repo ya no trae (p. ej. el Tablero de Homepage, retirado): se apagan y se quitan.
+# El Tablero viejo ocupaba el 3000, donde ahora también responde el Panel.
+systemctl --user stop nas-tablero.service 2>/dev/null || true
+for l in "$D"/* "$U"/*; do
+    [[ -L "$l" && ! -e "$l" && "$(readlink "$l")" == "$N"/* ]] && { echo "→ Quité el enlace viejo $(basename "$l")"; rm "$l"; }
+done
 for f in "$N"/stack/*; do ln -sfn "$f" "$D/$(basename "$f")"; done
 for f in "$N"/systemd/*; do ln -sfn "$f" "$U/$(basename "$f")"; done
 
 loginctl enable-linger "$USER" 2>/dev/null || true
 systemctl --user daemon-reload
-# Con la PC solo arrancan el Tablero (:3000) y el Panel (:3001); lo demás se enciende desde el Panel.
-systemctl --user enable --now nas-panel.service organizar-fotos.timer
-systemctl --user start nas-tablero.service
+# Con la PC solo arranca el Panel (que ES el Tablero); lo demás se enciende desde él.
+systemctl --user enable nas-panel.service organizar-fotos.timer
+systemctl --user restart nas-panel.service
+systemctl --user start organizar-fotos.timer
 IP="$(grep -m1 '^NAS_IP=' "$N/.env" | cut -d= -f2-)"
-echo "✔ Listo. Tablero: http://$IP:3000 · Panel: http://$IP:3001 (claves: ~/nas/bin/claves.sh)"
+echo "✔ Listo. Tablero: http://$IP:3001 (también en :3000) · claves: ~/nas/bin/claves.sh"
